@@ -1,0 +1,22 @@
+
+  supplychain-chaincode:
+    image: kirinyaga/supplychain:1.0
+    container_name: supplychain-chaincode
+    environment:
+      - CHAINCODE_SERVER_ADDRESS=0.0.0.0:7052
+      - CHAINCODE_ID=supplychain_1.0
+    ports:
+      - "7052:7052"
+    networks:
+      - coffeechain
+
+  tradefinance-chaincode:
+    image: kirinyaga/tradefinance:1.0
+    container_name: tradefinance-chaincode
+    environment:
+      - CHAINCODE_SERVER_ADDRESS=0.0.0.0:7053
+      - CHAINCODE_ID=tradefinance_1.0
+    ports:
+      - "7053:7053"
+    networks:
+      - coffeechain

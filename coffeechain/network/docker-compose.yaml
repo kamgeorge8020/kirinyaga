@@ -1,0 +1,555 @@
+version: '3.7'
+
+networks:
+  coffeechain:
+    name: coffeechain_network
+
+services:
+
+  # Docker socket proxy — allows peers to build chaincode containers
+  docker-proxy:
+    image: alpine/socat:latest
+    command: TCP-LISTEN:2375,fork,reuseaddr UNIX-CONNECT:/var/run/docker.sock
+    ports:
+      - '2375:2375'
+    volumes:
+      - /run/docker.sock:/var/run/docker.sock
+    networks:
+      - coffeechain
+
+  # ── ORDERER ──────────────────────────────────────────────────────────
+  orderer.kirinyaga.co.ke:
+    image: hyperledger/fabric-orderer:2.5.6
+    environment:
+      - FABRIC_LOGGING_SPEC=INFO
+      - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
+      - ORDERER_GENERAL_LISTENPORT=7050
+      - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
+      - ORDERER_GENERAL_LOCALMSPDIR=/var/hyperledger/orderer/msp
+      - ORDERER_GENERAL_TLS_ENABLED=true
+      - ORDERER_GENERAL_TLS_PRIVATEKEY=/var/hyperledger/orderer/tls/server.key
+      - ORDERER_GENERAL_TLS_CERTIFICATE=/var/hyperledger/orderer/tls/server.crt
+      - ORDERER_GENERAL_TLS_ROOTCAS=[/var/hyperledger/orderer/tls/ca.crt]
+      - ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE=/var/hyperledger/orderer/tls/server.crt
+      - ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY=/var/hyperledger/orderer/tls/server.key
+      - ORDERER_GENERAL_CLUSTER_ROOTCAS=[/var/hyperledger/orderer/tls/ca.crt]
+      - ORDERER_GENERAL_BOOTSTRAPMETHOD=file
+      - ORDERER_GENERAL_BOOTSTRAPFILE=/var/hyperledger/orderer/orderer.genesis.block
+      - ORDERER_ADMIN_TLS_ENABLED=true
+      - ORDERER_ADMIN_TLS_CLIENTAUTHREQUIRED=true
+      - ORDERER_ADMIN_TLS_PRIVATEKEY=/var/hyperledger/orderer/tls/server.key
+      - ORDERER_ADMIN_TLS_CERTIFICATE=/var/hyperledger/orderer/tls/server.crt
+      - ORDERER_ADMIN_TLS_CLIENTROOTCAS=[/var/hyperledger/orderer/tls/ca.crt]
+      - ORDERER_ADMIN_LISTENADDRESS=0.0.0.0:7053
+    ports:
+      - '7050:7050'
+      - '7053:7053'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/channel-artifacts/genesis.block:/var/hyperledger/orderer/orderer.genesis.block
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/ordererOrganizations/kirinyaga.co.ke/orderers/orderer.kirinyaga.co.ke/msp:/var/hyperledger/orderer/msp
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/ordererOrganizations/kirinyaga.co.ke/orderers/orderer.kirinyaga.co.ke/tls:/var/hyperledger/orderer/tls
+    networks:
+      - coffeechain
+
+  # ── COOP CA ──────────────────────────────────────────────────────────
+  ca.coop.kirinyaga.co.ke:
+    image: hyperledger/fabric-ca:1.5.9
+    environment:
+      - FABRIC_CA_HOME=/etc/hyperledger/fabric-ca-server
+      - FABRIC_CA_SERVER_CA_NAME=ca.coop.kirinyaga.co.ke
+      - FABRIC_CA_SERVER_TLS_ENABLED=true
+      - FABRIC_CA_SERVER_PORT=7054
+    ports:
+      - '7054:7054'
+    command: sh -c 'fabric-ca-server start -b admin:adminpw'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/coop.kirinyaga.co.ke/ca:/etc/hyperledger/fabric-ca-server
+    networks:
+      - coffeechain
+
+  # ── MILL CA ───────────────────────────────────────────────────────────
+  ca.mill.kirinyaga.co.ke:
+    image: hyperledger/fabric-ca:1.5.9
+    environment:
+      - FABRIC_CA_HOME=/etc/hyperledger/fabric-ca-server
+      - FABRIC_CA_SERVER_CA_NAME=ca.mill.kirinyaga.co.ke
+      - FABRIC_CA_SERVER_TLS_ENABLED=true
+      - FABRIC_CA_SERVER_PORT=8054
+    ports:
+      - '8054:8054'
+    command: sh -c 'fabric-ca-server start -b admin:adminpw'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/mill.kirinyaga.co.ke/ca:/etc/hyperledger/fabric-ca-server
+    networks:
+      - coffeechain
+
+  # ── BUYER CA ──────────────────────────────────────────────────────────
+  ca.buyer.kirinyaga.co.ke:
+    image: hyperledger/fabric-ca:1.5.9
+    environment:
+      - FABRIC_CA_HOME=/etc/hyperledger/fabric-ca-server
+      - FABRIC_CA_SERVER_CA_NAME=ca.buyer.kirinyaga.co.ke
+      - FABRIC_CA_SERVER_TLS_ENABLED=true
+      - FABRIC_CA_SERVER_PORT=9054
+    ports:
+      - '9054:9054'
+    command: sh -c 'fabric-ca-server start -b admin:adminpw'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/buyer.kirinyaga.co.ke/ca:/etc/hyperledger/fabric-ca-server
+    networks:
+      - coffeechain
+
+  # ── GOVT CA ───────────────────────────────────────────────────────────
+  ca.govt.kirinyaga.co.ke:
+    image: hyperledger/fabric-ca:1.5.9
+    environment:
+      - FABRIC_CA_HOME=/etc/hyperledger/fabric-ca-server
+      - FABRIC_CA_SERVER_CA_NAME=ca.govt.kirinyaga.co.ke
+      - FABRIC_CA_SERVER_TLS_ENABLED=true
+      - FABRIC_CA_SERVER_PORT=10054
+    ports:
+      - '10054:10054'
+    command: sh -c 'fabric-ca-server start -b admin:adminpw'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/govt.kirinyaga.co.ke/ca:/etc/hyperledger/fabric-ca-server
+    networks:
+      - coffeechain
+
+  # ── BANK CA ───────────────────────────────────────────────────────────
+  ca.bank.kirinyaga.co.ke:
+    image: hyperledger/fabric-ca:1.5.9
+    environment:
+      - FABRIC_CA_HOME=/etc/hyperledger/fabric-ca-server
+      - FABRIC_CA_SERVER_CA_NAME=ca.bank.kirinyaga.co.ke
+      - FABRIC_CA_SERVER_TLS_ENABLED=true
+      - FABRIC_CA_SERVER_PORT=11054
+    ports:
+      - '11054:11054'
+    command: sh -c 'fabric-ca-server start -b admin:adminpw'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/bank.kirinyaga.co.ke/ca:/etc/hyperledger/fabric-ca-server
+    networks:
+      - coffeechain
+
+  # ── COUCHDB peer0.coop ────────────────────────────────────────────────
+  couchdb.peer0.coop:
+    image: couchdb:3.3
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=couchdb@2024
+    ports:
+      - '5984:5984'
+    networks:
+      - coffeechain
+
+  # ── PEER0.COOP ────────────────────────────────────────────────────────
+  peer0.coop.kirinyaga.co.ke:
+    image: hyperledger/fabric-peer:2.5.6
+    group_add:
+      - 124
+    environment:
+      - CORE_VM_ENDPOINT=tcp://docker-proxy:2375
+      - CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE=coffeechain_network
+      - CORE_CHAINCODE_BUILDER=hyperledger/fabric-ccenv:2.5.6
+      - CORE_CHAINCODE_GOLANG_RUNTIME=hyperledger/fabric-baseos:2.5.6
+      - CORE_VM_DOCKER_ATTACHSTDOUT=true
+      - CORE_CHAINCODE_EXECUTETIMEOUT=600s
+      - CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG={"peername":"peer0coop","address":"supplychain-chaincode:7052","dial_timeout":"10s","tls_required":false}
+      - CORE_CHAINCODE_STARTUPTIMEOUT=600s
+      - CORE_PEER_KEEPALIVE_MININTERVAL=60s
+      - CORE_PEER_DELIVERYCLIENT_RECONNECTTOTALTIMELIMIT=600s
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_ID=peer0.coop.kirinyaga.co.ke
+      - CORE_PEER_ADDRESS=peer0.coop.kirinyaga.co.ke:7051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_CHAINCODEADDRESS=peer0.coop.kirinyaga.co.ke:7052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer1.coop.kirinyaga.co.ke:8051
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer0.coop.kirinyaga.co.ke:7051
+      - CORE_PEER_LOCALMSPID=CoopMSP
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb.peer0.coop:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=admin
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=couchdb@2024
+    depends_on:
+      - couchdb.peer0.coop
+    ports:
+      - '7051:7051'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/coop.kirinyaga.co.ke/peers/peer0.coop.kirinyaga.co.ke/msp:/etc/hyperledger/fabric/msp
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/coop.kirinyaga.co.ke/peers/peer0.coop.kirinyaga.co.ke/tls:/etc/hyperledger/fabric/tls
+    networks:
+      - coffeechain
+
+  # ── COUCHDB peer1.coop ────────────────────────────────────────────────
+  couchdb.peer1.coop:
+    image: couchdb:3.3
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=couchdb@2024
+    ports:
+      - '6984:5984'
+    networks:
+      - coffeechain
+
+  # ── PEER1.COOP ────────────────────────────────────────────────────────
+  peer1.coop.kirinyaga.co.ke:
+    image: hyperledger/fabric-peer:2.5.6
+    group_add:
+      - 124
+    environment:
+      - CORE_VM_ENDPOINT=tcp://docker-proxy:2375
+      - CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE=coffeechain_network
+      - CORE_CHAINCODE_BUILDER=hyperledger/fabric-ccenv:2.5.6
+      - CORE_CHAINCODE_GOLANG_RUNTIME=hyperledger/fabric-baseos:2.5.6
+      - CORE_VM_DOCKER_ATTACHSTDOUT=true
+      - CORE_CHAINCODE_EXECUTETIMEOUT=600s
+      - CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG={"peername":"peer0coop","address":"supplychain-chaincode:7052","dial_timeout":"10s","tls_required":false}
+      - CORE_CHAINCODE_STARTUPTIMEOUT=600s
+      - CORE_PEER_KEEPALIVE_MININTERVAL=60s
+      - CORE_PEER_DELIVERYCLIENT_RECONNECTTOTALTIMELIMIT=600s
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_ID=peer1.coop.kirinyaga.co.ke
+      - CORE_PEER_ADDRESS=peer1.coop.kirinyaga.co.ke:8051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:8051
+      - CORE_PEER_CHAINCODEADDRESS=peer1.coop.kirinyaga.co.ke:8052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:8052
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer0.coop.kirinyaga.co.ke:7051
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer1.coop.kirinyaga.co.ke:8051
+      - CORE_PEER_LOCALMSPID=CoopMSP
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb.peer1.coop:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=admin
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=couchdb@2024
+    depends_on:
+      - couchdb.peer1.coop
+    ports:
+      - '8051:8051'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/coop.kirinyaga.co.ke/peers/peer1.coop.kirinyaga.co.ke/msp:/etc/hyperledger/fabric/msp
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/coop.kirinyaga.co.ke/peers/peer1.coop.kirinyaga.co.ke/tls:/etc/hyperledger/fabric/tls
+    networks:
+      - coffeechain
+
+  # ── COUCHDB peer0.mill ────────────────────────────────────────────────
+  couchdb.peer0.mill:
+    image: couchdb:3.3
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=couchdb@2024
+    ports:
+      - '7984:5984'
+    networks:
+      - coffeechain
+
+  # ── PEER0.MILL ────────────────────────────────────────────────────────
+  peer0.mill.kirinyaga.co.ke:
+    image: hyperledger/fabric-peer:2.5.6
+    group_add:
+      - 124
+    environment:
+      - CORE_VM_ENDPOINT=tcp://docker-proxy:2375
+      - CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE=coffeechain_network
+      - CORE_CHAINCODE_BUILDER=hyperledger/fabric-ccenv:2.5.6
+      - CORE_CHAINCODE_GOLANG_RUNTIME=hyperledger/fabric-baseos:2.5.6
+      - CORE_VM_DOCKER_ATTACHSTDOUT=true
+      - CORE_CHAINCODE_EXECUTETIMEOUT=600s
+      - CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG={"peername":"peer0coop","address":"supplychain-chaincode:7052","dial_timeout":"10s","tls_required":false}
+      - CORE_CHAINCODE_STARTUPTIMEOUT=600s
+      - CORE_PEER_KEEPALIVE_MININTERVAL=60s
+      - CORE_PEER_DELIVERYCLIENT_RECONNECTTOTALTIMELIMIT=600s
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_ID=peer0.mill.kirinyaga.co.ke
+      - CORE_PEER_ADDRESS=peer0.mill.kirinyaga.co.ke:9051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:9051
+      - CORE_PEER_CHAINCODEADDRESS=peer0.mill.kirinyaga.co.ke:9052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:9052
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer1.mill.kirinyaga.co.ke:9055
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer0.mill.kirinyaga.co.ke:9051
+      - CORE_PEER_LOCALMSPID=MillMSP
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb.peer0.mill:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=admin
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=couchdb@2024
+    depends_on:
+      - couchdb.peer0.mill
+    ports:
+      - '9051:9051'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/mill.kirinyaga.co.ke/peers/peer0.mill.kirinyaga.co.ke/msp:/etc/hyperledger/fabric/msp
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/mill.kirinyaga.co.ke/peers/peer0.mill.kirinyaga.co.ke/tls:/etc/hyperledger/fabric/tls
+    networks:
+      - coffeechain
+
+  # ── COUCHDB peer1.mill ────────────────────────────────────────────────
+  couchdb.peer1.mill:
+    image: couchdb:3.3
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=couchdb@2024
+    ports:
+      - '8984:5984'
+    networks:
+      - coffeechain
+
+  # ── PEER1.MILL ────────────────────────────────────────────────────────
+  peer1.mill.kirinyaga.co.ke:
+    image: hyperledger/fabric-peer:2.5.6
+    group_add:
+      - 124
+    environment:
+      - CORE_VM_ENDPOINT=tcp://docker-proxy:2375
+      - CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE=coffeechain_network
+      - CORE_CHAINCODE_BUILDER=hyperledger/fabric-ccenv:2.5.6
+      - CORE_CHAINCODE_GOLANG_RUNTIME=hyperledger/fabric-baseos:2.5.6
+      - CORE_VM_DOCKER_ATTACHSTDOUT=true
+      - CORE_CHAINCODE_EXECUTETIMEOUT=600s
+      - CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG={"peername":"peer0coop","address":"supplychain-chaincode:7052","dial_timeout":"10s","tls_required":false}
+      - CORE_CHAINCODE_STARTUPTIMEOUT=600s
+      - CORE_PEER_KEEPALIVE_MININTERVAL=60s
+      - CORE_PEER_DELIVERYCLIENT_RECONNECTTOTALTIMELIMIT=600s
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_ID=peer1.mill.kirinyaga.co.ke
+      - CORE_PEER_ADDRESS=peer1.mill.kirinyaga.co.ke:9055
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:9055
+      - CORE_PEER_CHAINCODEADDRESS=peer1.mill.kirinyaga.co.ke:9056
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:9056
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer0.mill.kirinyaga.co.ke:9051
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer1.mill.kirinyaga.co.ke:9055
+      - CORE_PEER_LOCALMSPID=MillMSP
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb.peer1.mill:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=admin
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=couchdb@2024
+    depends_on:
+      - couchdb.peer1.mill
+    ports:
+      - '9055:9055'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/mill.kirinyaga.co.ke/peers/peer1.mill.kirinyaga.co.ke/msp:/etc/hyperledger/fabric/msp
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/mill.kirinyaga.co.ke/peers/peer1.mill.kirinyaga.co.ke/tls:/etc/hyperledger/fabric/tls
+    networks:
+      - coffeechain
+
+  # ── COUCHDB peer0.buyer ───────────────────────────────────────────────
+  couchdb.peer0.buyer:
+    image: couchdb:3.3
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=couchdb@2024
+    ports:
+      - '9984:5984'
+    networks:
+      - coffeechain
+
+  # ── PEER0.BUYER ───────────────────────────────────────────────────────
+  peer0.buyer.kirinyaga.co.ke:
+    image: hyperledger/fabric-peer:2.5.6
+    group_add:
+      - 124
+    environment:
+      - CORE_VM_ENDPOINT=tcp://docker-proxy:2375
+      - CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE=coffeechain_network
+      - CORE_CHAINCODE_BUILDER=hyperledger/fabric-ccenv:2.5.6
+      - CORE_CHAINCODE_GOLANG_RUNTIME=hyperledger/fabric-baseos:2.5.6
+      - CORE_VM_DOCKER_ATTACHSTDOUT=true
+      - CORE_CHAINCODE_EXECUTETIMEOUT=600s
+      - CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG={"peername":"peer0coop","address":"supplychain-chaincode:7052","dial_timeout":"10s","tls_required":false}
+      - CORE_CHAINCODE_STARTUPTIMEOUT=600s
+      - CORE_PEER_KEEPALIVE_MININTERVAL=60s
+      - CORE_PEER_DELIVERYCLIENT_RECONNECTTOTALTIMELIMIT=600s
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_ID=peer0.buyer.kirinyaga.co.ke
+      - CORE_PEER_ADDRESS=peer0.buyer.kirinyaga.co.ke:10051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:10051
+      - CORE_PEER_CHAINCODEADDRESS=peer0.buyer.kirinyaga.co.ke:10052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:10052
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer0.buyer.kirinyaga.co.ke:10051
+      - CORE_PEER_LOCALMSPID=BuyerMSP
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb.peer0.buyer:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=admin
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=couchdb@2024
+    depends_on:
+      - couchdb.peer0.buyer
+    ports:
+      - '10051:10051'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/buyer.kirinyaga.co.ke/peers/peer0.buyer.kirinyaga.co.ke/msp:/etc/hyperledger/fabric/msp
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/buyer.kirinyaga.co.ke/peers/peer0.buyer.kirinyaga.co.ke/tls:/etc/hyperledger/fabric/tls
+    networks:
+      - coffeechain
+
+  # ── COUCHDB peer0.govt ────────────────────────────────────────────────
+  couchdb.peer0.govt:
+    image: couchdb:3.3
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=couchdb@2024
+    ports:
+      - '10984:5984'
+    networks:
+      - coffeechain
+
+  # ── PEER0.GOVT ────────────────────────────────────────────────────────
+  peer0.govt.kirinyaga.co.ke:
+    image: hyperledger/fabric-peer:2.5.6
+    group_add:
+      - 124
+    environment:
+      - CORE_VM_ENDPOINT=tcp://docker-proxy:2375
+      - CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE=coffeechain_network
+      - CORE_CHAINCODE_BUILDER=hyperledger/fabric-ccenv:2.5.6
+      - CORE_CHAINCODE_GOLANG_RUNTIME=hyperledger/fabric-baseos:2.5.6
+      - CORE_VM_DOCKER_ATTACHSTDOUT=true
+      - CORE_CHAINCODE_EXECUTETIMEOUT=600s
+      - CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG={"peername":"peer0coop","address":"supplychain-chaincode:7052","dial_timeout":"10s","tls_required":false}
+      - CORE_CHAINCODE_STARTUPTIMEOUT=600s
+      - CORE_PEER_KEEPALIVE_MININTERVAL=60s
+      - CORE_PEER_DELIVERYCLIENT_RECONNECTTOTALTIMELIMIT=600s
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_ID=peer0.govt.kirinyaga.co.ke
+      - CORE_PEER_ADDRESS=peer0.govt.kirinyaga.co.ke:10053
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:10053
+      - CORE_PEER_CHAINCODEADDRESS=peer0.govt.kirinyaga.co.ke:10054
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:10054
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer0.govt.kirinyaga.co.ke:10053
+      - CORE_PEER_LOCALMSPID=GovtMSP
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb.peer0.govt:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=admin
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=couchdb@2024
+    depends_on:
+      - couchdb.peer0.govt
+    ports:
+      - '10053:10053'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/govt.kirinyaga.co.ke/peers/peer0.govt.kirinyaga.co.ke/msp:/etc/hyperledger/fabric/msp
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/govt.kirinyaga.co.ke/peers/peer0.govt.kirinyaga.co.ke/tls:/etc/hyperledger/fabric/tls
+    networks:
+      - coffeechain
+
+  # ── COUCHDB peer0.bank ────────────────────────────────────────────────
+  couchdb.peer0.bank:
+    image: couchdb:3.3
+    environment:
+      - COUCHDB_USER=admin
+      - COUCHDB_PASSWORD=couchdb@2024
+    ports:
+      - '11984:5984'
+    networks:
+      - coffeechain
+
+  # ── PEER0.BANK ────────────────────────────────────────────────────────
+  peer0.bank.kirinyaga.co.ke:
+    image: hyperledger/fabric-peer:2.5.6
+    group_add:
+      - 124
+    environment:
+      - CORE_VM_ENDPOINT=tcp://docker-proxy:2375
+      - CORE_VM_DOCKER_HOSTCONFIG_NETWORKMODE=coffeechain_network
+      - CORE_CHAINCODE_BUILDER=hyperledger/fabric-ccenv:2.5.6
+      - CORE_CHAINCODE_GOLANG_RUNTIME=hyperledger/fabric-baseos:2.5.6
+      - CORE_VM_DOCKER_ATTACHSTDOUT=true
+      - CORE_CHAINCODE_EXECUTETIMEOUT=600s
+      - CHAINCODE_AS_A_SERVICE_BUILDER_CONFIG={"peername":"peer0coop","address":"tradefinance-chaincode:7055","dial_timeout":"10s","tls_required":false}
+      - CORE_CHAINCODE_STARTUPTIMEOUT=600s
+      - CORE_PEER_KEEPALIVE_MININTERVAL=60s
+      - CORE_PEER_DELIVERYCLIENT_RECONNECTTOTALTIMELIMIT=600s
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_ID=peer0.bank.kirinyaga.co.ke
+      - CORE_PEER_ADDRESS=peer0.bank.kirinyaga.co.ke:11051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:11051
+      - CORE_PEER_CHAINCODEADDRESS=peer0.bank.kirinyaga.co.ke:11052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:11052
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer0.bank.kirinyaga.co.ke:11051
+      - CORE_PEER_LOCALMSPID=BankMSP
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb.peer0.bank:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=admin
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=couchdb@2024
+    depends_on:
+      - couchdb.peer0.bank
+    ports:
+      - '11051:11051'
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/bank.kirinyaga.co.ke/peers/peer0.bank.kirinyaga.co.ke/msp:/etc/hyperledger/fabric/msp
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/bank.kirinyaga.co.ke/peers/peer0.bank.kirinyaga.co.ke/tls:/etc/hyperledger/fabric/tls
+    networks:
+      - coffeechain
+
+  supplychain-chaincode:
+    image: kirinyaga/supplychain:1.0
+    container_name: supplychain-chaincode
+    environment:
+      - CHAINCODE_SERVER_ADDRESS=0.0.0.0:7052
+      - CHAINCODE_ID=supplychain_1.0:fd5012e54ba8ffd25ebdcb8ab87a88ea1e5722f594b2044715eaae0c6668f977
+    ports:
+      - "7052:7052"
+    networks:
+      - coffeechain
+
+  tradefinance-chaincode:
+    image: kirinyaga/tradefinance:1.0
+    container_name: tradefinance-chaincode
+    environment:
+      - CHAINCODE_SERVER_ADDRESS=0.0.0.0:7055
+      - CHAINCODE_ID=tradefinance_1.0:4e0b0776bf41a5d4646702af1be62023d6ce554ea25ad538a37a21d9c47802c8
+    ports:
+      - "7055:7055"
+    networks:
+      - coffeechain
+
+  backend:
+    container_name: coffeechain-backend
+    build:
+      context: /home/kamaster/kirinyaga-fabric/coffeechain/backend
+      dockerfile: Dockerfile
+    environment:
+      - PORT=3001
+      - FABRIC_CRYPTO_PATH=/crypto-config
+      - COUCHDB_URL=http://admin:couchdb%402024@couchdb.peer0.coop:5984
+      - COUCHDB_WALLET_URL=http://admin:couchdb%402024@couchdb.peer0.coop:5984
+      - JWT_SECRET=kirinyaga_coffee_chain_jwt_secret_2024
+      - JWT_EXPIRES_IN=8h
+    volumes:
+      - /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config:/crypto-config:ro
+    ports:
+      - "3001:3001"
+    networks:
+      - coffeechain

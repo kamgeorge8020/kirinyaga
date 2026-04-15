@@ -1,0 +1,11 @@
+const router = require('express').Router();
+const auth = require('../middleware/auth');
+const roleGuard = require('../middleware/roleGuard');
+const ctrl = require('../controllers/inputs.controller');
+router.post('/dispatch', auth, roleGuard('officer'), ctrl.dispatch);
+router.post('/distribute', auth, roleGuard('clerk'), ctrl.distribute);
+router.get('/balance', auth, roleGuard('clerk','officer'), ctrl.getBalance);
+router.get('/distribution-status', auth, roleGuard('officer'), ctrl.getDistributionStatus);
+router.post('/:dispatchID/sign', auth, roleGuard('clerk'), ctrl.signReceipt);
+router.post('/:distributionID/acknowledge', auth, roleGuard('farmer'), ctrl.acknowledge);
+module.exports = router;

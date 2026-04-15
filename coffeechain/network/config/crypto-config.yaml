@@ -1,0 +1,51 @@
+OrdererOrgs:
+  - Name: Orderer
+    Domain: kirinyaga.co.ke
+    Specs:
+      - Hostname: orderer
+
+PeerOrgs:
+  # ── Cooperative ──────────────────────────────
+  - Name: Coop
+    Domain: coop.kirinyaga.co.ke
+    EnableNodeOUs: true
+    Template:
+      Count: 2
+    Users:
+      Count: 1
+
+  # ── Mill ─────────────────────────────────────
+  - Name: Mill
+    Domain: mill.kirinyaga.co.ke
+    EnableNodeOUs: true
+    Template:
+      Count: 2
+    Users:
+      Count: 1
+
+  # ── Buyer ────────────────────────────────────
+  - Name: Buyer
+    Domain: buyer.kirinyaga.co.ke
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  # ── County Government ────────────────────────
+  - Name: Govt
+    Domain: govt.kirinyaga.co.ke
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1
+
+  # ── Bank ─────────────────────────────────────
+  - Name: Bank
+    Domain: bank.kirinyaga.co.ke
+    EnableNodeOUs: true
+    Template:
+      Count: 1
+    Users:
+      Count: 1

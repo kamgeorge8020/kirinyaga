@@ -1,0 +1,11 @@
+const router = require('express').Router();
+const auth = require('../middleware/auth');
+const roleGuard = require('../middleware/roleGuard');
+const ctrl = require('../controllers/batches.controller');
+router.get('/', auth, roleGuard('clerk','operator','officer','agent'), ctrl.getAll);
+router.post('/open', auth, roleGuard('clerk'), ctrl.openBatch);
+router.get('/:batchID', auth, ctrl.getByID);
+router.post('/:batchID/close', auth, roleGuard('clerk'), ctrl.closeBatch);
+router.post('/:batchID/transport', auth, roleGuard('clerk'), ctrl.recordTransport);
+router.post('/:batchID/arrive', auth, roleGuard('operator'), ctrl.confirmArrival);
+module.exports = router;

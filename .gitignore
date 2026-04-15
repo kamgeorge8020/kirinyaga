@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+dist/
+.env
+
+# Blockchain Secrets (IMPORTANT)
+**/*.key
+**/keystore/
+
+# OS/IDE
+.DS_Store
+.vscode/
+*.log

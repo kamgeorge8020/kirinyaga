@@ -1,0 +1,11 @@
+const router = require('express').Router();
+const auth = require('../middleware/auth');
+const roleGuard = require('../middleware/roleGuard');
+const ctrl = require('../controllers/grading.controller');
+router.post('/', auth, roleGuard('operator'), ctrl.assignGrade);
+router.get('/certificates', auth, roleGuard('operator','officer','agent','clerk'), ctrl.getCertificates);
+router.post('/grade/:batchID', auth, roleGuard('officer'), ctrl.endorseGrade);
+router.post('/certificate/:certID', auth, roleGuard('officer'), ctrl.endorseCertificate);
+router.post('/purchase/:batchID', auth, roleGuard('officer'), ctrl.endorsePurchase);
+router.post('/:batchID/flag', auth, roleGuard('operator','officer'), ctrl.flagOutturn);
+module.exports = router;

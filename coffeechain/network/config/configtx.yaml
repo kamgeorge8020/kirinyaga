@@ -1,0 +1,236 @@
+Organizations:
+  - &OrdererOrg
+    Name: OrdererOrg
+    ID: OrdererMSP
+    MSPDir: /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/ordererOrganizations/kirinyaga.co.ke/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('OrdererMSP.member')"
+      Writers:
+        Type: Signature
+        Rule: "OR('OrdererMSP.member')"
+      Admins:
+        Type: Signature
+        Rule: "OR('OrdererMSP.admin')"
+
+  - &CoopOrg
+    Name: CoopMSP
+    ID: CoopMSP
+    MSPDir: /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/coop.kirinyaga.co.ke/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('CoopMSP.admin','CoopMSP.peer','CoopMSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('CoopMSP.admin','CoopMSP.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('CoopMSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('CoopMSP.peer')"
+    AnchorPeers:
+      - Host: peer0.coop.kirinyaga.co.ke
+        Port: 7051
+
+  - &MillOrg
+    Name: MillMSP
+    ID: MillMSP
+    MSPDir: /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/mill.kirinyaga.co.ke/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('MillMSP.admin','MillMSP.peer','MillMSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('MillMSP.admin','MillMSP.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('MillMSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('MillMSP.peer')"
+    AnchorPeers:
+      - Host: peer0.mill.kirinyaga.co.ke
+        Port: 8051
+
+  - &BuyerOrg
+    Name: BuyerMSP
+    ID: BuyerMSP
+    MSPDir: /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/buyer.kirinyaga.co.ke/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('BuyerMSP.admin','BuyerMSP.peer','BuyerMSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('BuyerMSP.admin','BuyerMSP.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('BuyerMSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('BuyerMSP.peer')"
+    AnchorPeers:
+      - Host: peer0.buyer.kirinyaga.co.ke
+        Port: 9051
+
+  - &GovtOrg
+    Name: GovtMSP
+    ID: GovtMSP
+    MSPDir: /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/govt.kirinyaga.co.ke/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('GovtMSP.admin','GovtMSP.peer','GovtMSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('GovtMSP.admin','GovtMSP.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('GovtMSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('GovtMSP.peer')"
+    AnchorPeers:
+      - Host: peer0.govt.kirinyaga.co.ke
+        Port: 10051
+
+  - &BankOrg
+    Name: BankMSP
+    ID: BankMSP
+    MSPDir: /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/peerOrganizations/bank.kirinyaga.co.ke/msp
+    Policies:
+      Readers:
+        Type: Signature
+        Rule: "OR('BankMSP.admin','BankMSP.peer','BankMSP.client')"
+      Writers:
+        Type: Signature
+        Rule: "OR('BankMSP.admin','BankMSP.client')"
+      Admins:
+        Type: Signature
+        Rule: "OR('BankMSP.admin')"
+      Endorsement:
+        Type: Signature
+        Rule: "OR('BankMSP.peer')"
+    AnchorPeers:
+      - Host: peer0.bank.kirinyaga.co.ke
+        Port: 11051
+
+Capabilities:
+  Channel: &ChannelCapabilities
+    V2_0: true
+  Orderer: &OrdererCapabilities
+    V2_0: true
+  Application: &ApplicationCapabilities
+    V2_5: true
+
+Application: &ApplicationDefaults
+  Organizations:
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+    LifecycleEndorsement:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Endorsement"
+    Endorsement:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Endorsement"
+  Capabilities:
+    <<: *ApplicationCapabilities
+
+Orderer: &OrdererDefaults
+  OrdererType: etcdraft
+  Addresses:
+    - orderer.kirinyaga.co.ke:7050
+  EtcdRaft:
+    Consenters:
+      - Host: orderer.kirinyaga.co.ke
+        Port: 7050
+        ClientTLSCert: /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/ordererOrganizations/kirinyaga.co.ke/orderers/orderer.kirinyaga.co.ke/tls/server.crt
+        ServerTLSCert: /home/kamaster/kirinyaga-fabric/coffeechain/network/crypto-config/ordererOrganizations/kirinyaga.co.ke/orderers/orderer.kirinyaga.co.ke/tls/server.crt
+  BatchTimeout: 2s
+  BatchSize:
+    MaxMessageCount: 10
+    AbsoluteMaxBytes: 99 MB
+    PreferredMaxBytes: 512 KB
+  Organizations:
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+    BlockValidation:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+  Capabilities:
+    <<: *OrdererCapabilities
+
+Channel: &ChannelDefaults
+  Policies:
+    Readers:
+      Type: ImplicitMeta
+      Rule: "ANY Readers"
+    Writers:
+      Type: ImplicitMeta
+      Rule: "ANY Writers"
+    Admins:
+      Type: ImplicitMeta
+      Rule: "MAJORITY Admins"
+  Capabilities:
+    <<: *ChannelCapabilities
+
+Profiles:
+  # Genesis block
+  KirinyagaOrdererGenesis:
+    <<: *ChannelDefaults
+    Orderer:
+      <<: *OrdererDefaults
+      Organizations:
+        - *OrdererOrg
+    Consortiums:
+      KirinyagaConsortium:
+        Organizations:
+          - *CoopOrg
+          - *MillOrg
+          - *BuyerOrg
+          - *GovtOrg
+          - *BankOrg
+
+  # Channel 1 — Coop, Mill, Buyer, Govt
+  MainSupplychainChannel:
+    Consortium: KirinyagaConsortium
+    <<: *ChannelDefaults
+    Application:
+      <<: *ApplicationDefaults
+      Organizations:
+        - *CoopOrg
+        - *MillOrg
+        - *BuyerOrg
+        - *GovtOrg
+
+  # Channel 2 — Coop, Buyer, Bank, Govt
+  TradeFinanceChannel:
+    Consortium: KirinyagaConsortium
+    <<: *ChannelDefaults
+    Application:
+      <<: *ApplicationDefaults
+      Organizations:
+        - *CoopOrg
+        - *BuyerOrg
+        - *BankOrg
+        - *GovtOrg

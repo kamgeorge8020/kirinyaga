@@ -1,0 +1,10 @@
+const router = require('express').Router();
+const auth = require('../middleware/auth');
+const roleGuard = require('../middleware/roleGuard');
+const ctrl = require('../controllers/pricing.controller');
+router.post('/floor', auth, roleGuard('officer'), ctrl.setFloorPrice);
+router.post('/nce', auth, roleGuard('officer'), ctrl.writeNCEPrice);
+router.post('/deduction', auth, roleGuard('officer'), ctrl.updateDeductionRate);
+router.get('/rates', auth, ctrl.getRates);
+router.get('/nce-history', auth, roleGuard('agent','officer','farmer'), ctrl.getNCEHistory);
+module.exports = router;

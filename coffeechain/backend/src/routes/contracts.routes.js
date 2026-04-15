@@ -1,0 +1,10 @@
+const router = require('express').Router();
+const auth = require('../middleware/auth');
+const roleGuard = require('../middleware/roleGuard');
+const ctrl = require('../controllers/contracts.controller');
+router.post('/create', auth, roleGuard('clerk'), ctrl.createContract);
+router.get('/active', auth, ctrl.getActive);
+router.post('/:contractID/sign', auth, roleGuard('clerk','agent','officer'), ctrl.signContract);
+router.post('/:contractID/complete', auth, roleGuard('clerk','agent','officer'), ctrl.completeContract);
+router.get('/:contractID', auth, ctrl.getByID);
+module.exports = router;
